@@ -60,7 +60,8 @@ section{background:var(--card);border-radius:28px;padding:18px;margin-top:auto}
 #over b{font-weight:700}#over small{grid-column:2/4;font-size:15px}
 #rule{margin:4px 0 0;font-size:15px}
 #msg,#bmsg{margin:12px 0 0;font-size:15px}
-#hint{margin:0;border:2px solid var(--ink);border-radius:20px;padding:12px 16px;font-size:16px}
+#hint p{margin:0}#hint button{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#hint{margin:0;border:2px solid var(--ink);border-radius:20px;padding:12px 16px 4px;font-size:16px}
 [hidden]{display:none!important}
 details{text-align:center}summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-size:16px;text-decoration:underline;text-underline-offset:4px;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -68,7 +69,7 @@ summary::-webkit-details-marker{display:none}
 input[type=file]{display:none}
 </style></head><body><main>
 <header><h1 id="head">Niets gekocht</h1><p id="sub"></p><p id="year"></p><div id="bar" aria-hidden="true"><i></i></div></header>
-<p id="hint" hidden></p>
+<div id="hint" hidden><p></p><button id="gone">Niet meer tonen</button></div>
 <div><nav><button id="prev" aria-label="Vorige maand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="month" aria-live="polite"></h2><button id="next" aria-label="Volgende maand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></nav>
 <div class="grid" id="grid"></div></div>
 <section><h2 id="q"></h2><p id="rule">Het gaat om kleding en accessoires voor in huis.</p><div class="act"><button id="n">Niets gekocht</button><button id="k">Wel iets gekocht</button></div><fieldset id="cats" hidden><legend>Wat heb je gekocht?</legend><div></div></fieldset><p id="msg" role="status"></p></section>
@@ -140,7 +141,9 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
  }catch{say('Dit is geen back-up van deze app.')}};
 if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){
  const ios=/iPhone|iPad/.test(navigator.userAgent),droid=/Android/.test(navigator.userAgent);
- if(ios||droid){$('hint').hidden=false;$('hint').textContent='Zet de app eerst op je beginscherm en vul hem daar in. '+(ios?'Tik in Safari op Deel en dan op Zet op beginscherm.':'Tik in Chrome op het menu en dan op Toevoegen aan startscherm.')}}
+ let off=false;try{off=localStorage.getItem('nobuy.hint')==='uit'}catch{}
+ if((ios||droid)&&!off){$('hint').hidden=false;$('hint').firstChild.textContent='Zet de app eerst op je beginscherm en vul hem daar in. '+(ios?'Tik in Safari op Deel en dan op Zet op beginscherm.':'Tik in Chrome op het menu en dan op Toevoegen aan startscherm.')}}
+$('gone').onclick=()=>{$('hint').hidden=true;try{localStorage.setItem('nobuy.hint','uit')}catch{}};
 navigator.storage?.persist?.().catch(()=>{});
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }</script></body></html>
