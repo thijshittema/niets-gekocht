@@ -16,6 +16,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Gabarito,u
 main{min-height:100%;max-width:480px;margin:auto;padding:20px 16px 24px;display:flex;flex-direction:column;gap:18px}
 h1{font-size:38px;line-height:1.05;margin:0;text-wrap:balance}
 header p{margin:6px 0 0}
+#year{margin-top:16px;font-size:19px}#year b{font-size:30px;font-weight:700;line-height:1}
+#bar{height:14px;border-radius:7px;background:var(--pot);margin-top:8px;overflow:hidden}#bar i{display:block;height:100%;border-radius:7px;background:var(--go)}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -31,6 +33,10 @@ h2{font-size:21px;margin:0}
 .day b{position:relative;font-weight:700}
 .n{background:none}.n b{color:#43102e}
 .k{background:none;border:2px solid var(--ink)}
+.tag b{transform:translateY(-6px)}
+.day em{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px}
+.day em svg{position:static;width:14px;height:14px}
+.ico{fill:currentColor}
 .now b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
 .sel{box-shadow:0 0 0 3px var(--ink)}
 .pop svg{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
@@ -42,6 +48,17 @@ section{background:var(--card);border-radius:28px;padding:18px;margin-top:auto}
 .act button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 #n{background:var(--go);border-color:var(--go);color:var(--goink)}
 #n[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.act:has(#k[aria-pressed=true]) #n{background:none;border-color:var(--ink);color:inherit}
+#cats{border:0;margin:14px 0 0;padding:0}#cats legend{padding:0 0 8px}
+#cats div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cats button{min-height:52px;border-radius:16px;border:2px solid var(--ink);padding:6px 10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;line-height:1.15}
+#cats button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#cats svg,#over svg{width:24px;height:24px;flex:none}
+#over h2{margin-bottom:4px}
+#over div{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:12px 0}
+#over div+div{border-top:2px solid var(--pot)}
+#over b{font-weight:700}#over small{grid-column:2/4;font-size:15px}
+#rule{margin:4px 0 0;font-size:15px}
 #msg,#bmsg{margin:12px 0 0;font-size:15px}
 #hint{margin:0;border:2px solid var(--ink);border-radius:20px;padding:12px 16px;font-size:16px}
 [hidden]{display:none!important}
@@ -50,11 +67,12 @@ summary::-webkit-details-marker{display:none}
 #backup .act{margin-top:4px}
 input[type=file]{display:none}
 </style></head><body><main>
-<header><h1 id="head">Niets gekocht</h1><p id="sub"></p></header>
+<header><h1 id="head">Niets gekocht</h1><p id="sub"></p><p id="year"></p><div id="bar" aria-hidden="true"><i></i></div></header>
 <p id="hint" hidden></p>
 <div><nav><button id="prev" aria-label="Vorige maand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="month" aria-live="polite"></h2><button id="next" aria-label="Volgende maand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></nav>
 <div class="grid" id="grid"></div></div>
-<section><h2 id="q"></h2><div class="act"><button id="n">Niets gekocht</button><button id="k">Wel iets gekocht</button></div><p id="msg" role="status"></p></section>
+<section><h2 id="q"></h2><p id="rule">Het gaat om kleding en accessoires voor in huis.</p><div class="act"><button id="n">Niets gekocht</button><button id="k">Wel iets gekocht</button></div><fieldset id="cats" hidden><legend>Wat heb je gekocht?</legend><div></div></fieldset><p id="msg" role="status"></p></section>
+<div id="over"></div>
 <details id="backup"><summary>Back-up</summary><div class="act"><button id="out">Back-up bewaren</button><button id="in">Back-up terugzetten</button></div><input type="file" id="file" accept=".json,application/json" aria-label="Back-upbestand"><p id="bmsg" role="status">Je dagen staan alleen op deze telefoon. Bewaar af en toe een back-up.</p></details>
 </main><script>{
 const $=i=>document.getElementById(i),KEY='nobuy.v1';
@@ -62,6 +80,10 @@ const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const from=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const add=(k,n)=>{const d=from(k);d.setDate(d.getDate()+n);return key(d)};
 const fmt=(d,o)=>new Intl.DateTimeFormat('nl-NL',o).format(d);
+// Een dag is 'n' (niets), 'k' (wel iets) of 'k' met categorieën erachter: 'kk', 'kh' of 'kkh'.
+const CATS=[['k','Kleding','M8 3 2 6.5 4 11l3-1v11h10V10l3 1 2-4.5L16 3c-.6 1.8-2 3-4 3S8.6 4.8 8 3z'],['h','Accessoires voor in huis','M7 3h10l4 11h-8v5h4v2H7v-2h4v-5H3z']];
+const ico=p=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+const bought=k=>log[k]?.[0]==='k',has=(k,c)=>bought(k)&&log[k].slice(1).includes(c);
 const days=n=>n+(n===1?' dag':' dagen');
 let log={},failed=false,pop='';
 const load=()=>{try{log=JSON.parse(localStorage.getItem(KEY))||{}}catch{failed=true}};
@@ -75,21 +97,30 @@ const streak=()=>{let k=log[today]?today:add(today,-1),n=0;while(log[k]==='n'){n
 const best=()=>{let b=0,r=0,p='';for(const k of Object.keys(log).filter(k=>log[k]==='n').sort()){r=p&&add(p,1)===k?r+1:1;b=Math.max(b,r);p=k}return b};
 const draw=()=>{
  const y=view.getFullYear(),m=view.getMonth(),len=new Date(y,m+1,0).getDate(),off=(view.getDay()+6)%7;
- let h=['ma','di','wo','do','vr','za','zo'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(off),count=0;
- for(let i=1;i<=len;i++){const k=key(new Date(y,m,i)),s=log[k]==='n'?'n':log[k]==='k'?'k':'';if(s==='n')count++;
-  h+=`<button class="day ${s}${k===today?' now':''}${k===sel?' sel':''}${k===pop?' pop':''}" data-k="${k}" ${k>today?'disabled':''} aria-label="${fmt(from(k),{day:'numeric',month:'long'})}${s==='n'?', niets gekocht':s==='k'?', wel iets gekocht':''}" aria-pressed="${k===sel}">${s==='n'?flower(k):''}<b>${i}</b></button>`}
+ let h=['ma','di','wo','do','vr','za','zo'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(off);
+ for(let i=1;i<=len;i++){const k=key(new Date(y,m,i)),s=log[k]==='n'?'n':bought(k)?'k':'',t=CATS.filter(c=>has(k,c[0]));
+  h+=`<button class="day ${s}${t.length?' tag':''}${k===today?' now':''}${k===sel?' sel':''}${k===pop?' pop':''}" data-k="${k}" ${k>today?'disabled':''} aria-label="${fmt(from(k),{day:'numeric',month:'long'})}${s==='n'?', niets gekocht':s==='k'?', gekocht: '+(t.map(c=>c[1].toLowerCase()).join(' en ')||'iets'):''}" aria-pressed="${k===sel}">${s==='n'?flower(k):''}<b>${i}</b>${t.length?`<em>${t.map(c=>ico(c[2])).join('')}</em>`:''}</button>`}
  $('grid').innerHTML=h;pop='';
  $('month').textContent=fmt(view,{month:'long',year:'numeric'});
  $('next').disabled=key(new Date(y,m+1,1))>today;
  const n=streak(),b=best();
- $('head').textContent=n?days(n)+' niets gekocht':b?'Klaar voor een nieuwe reeks':'Laat je maand bloeien';
- $('sub').textContent=b?`${days(count)} in ${fmt(view,{month:'long'})}, langste reeks ${days(b)}`:'Elke dag dat je niets koopt wordt een bloem.';
+ $('head').textContent=n?n===1?'1 dag niets gekocht':n+' dagen op rij niets gekocht':b?'Klaar voor een nieuwe reeks':'Laat je maand bloeien';
+ $('sub').textContent=b?b>n?`Je langste reeks is ${days(b)}.`:n>1?'Dit is je langste reeks tot nu toe.':'Je reeks is begonnen.':'Elke dag dat je niets koopt wordt een bloem.';
+ const inYear=Object.keys(log).filter(k=>+k.slice(0,4)===y).sort(),total=new Date(y,1,29).getMonth()===1?366:365,free=inYear.filter(k=>log[k]==='n').length;
+ $('year').innerHTML=`<b>${free}</b> van de ${total} dagen in ${y} niets gekocht`;
+ $('bar').firstChild.style.width=(free?Math.max(free/total*100,4):0)+'%';
+ $('over').innerHTML=`<h2>Wel gekocht in ${y}</h2>`+CATS.map(([c,name,p])=>{const l=inYear.filter(k=>has(k,c)).reverse();return`<div>${ico(p)}<span>${name}</span><b>${days(l.length)}</b>${l.length?`<small>${l.length>5?'Laatst op ':'Op '}${new Intl.ListFormat('nl').format(l.slice(0,5).map(k=>fmt(from(k),{day:'numeric',month:'short'})))}</small>`:''}</div>`}).join('');
+ $('cats').hidden=!bought(sel);
+ for(const b of document.querySelectorAll('#cats button'))b.setAttribute('aria-pressed',has(sel,b.dataset.c));
  $('q').textContent=sel===today?'Heb je vandaag iets gekocht?':'Iets gekocht op '+fmt(from(sel),{weekday:'long',day:'numeric',month:'long'})+'?';
- for(const s of['n','k'])$(s).setAttribute('aria-pressed',log[sel]===s);
+ for(const s of['n','k'])$(s).setAttribute('aria-pressed',(log[sel]||'')[0]===s);
  $('msg').textContent=failed?'Opslaan lukt niet in deze browser.':log[sel]?'Tik nog een keer op je keuze om hem te wissen.':'Tik op een eerdere dag om die ook in te vullen.';
 };
 $('grid').onclick=e=>{const b=e.target.closest('.day');if(!b||b.disabled)return;sel=b.dataset.k;draw();document.querySelector('.sel')?.focus({preventScroll:true})};
-for(const s of['n','k'])$(s).onclick=()=>{load();if(log[sel]===s)delete log[sel];else{log[sel]=s;if(s==='n')pop=sel}save();if(sel.slice(0,7)!==key(view).slice(0,7)){view=from(sel);view.setDate(1)}draw()};
+for(const s of['n','k'])$(s).onclick=()=>{load();if(log[sel]?.[0]===s)delete log[sel];else{log[sel]=s;if(s==='n')pop=sel}save();if(sel.slice(0,7)!==key(view).slice(0,7)){view=from(sel);view.setDate(1)}draw()};
+document.querySelector('#cats div').innerHTML=CATS.map(([c,name,p])=>`<button data-c="${c}">${ico(p)}${name}</button>`).join('');
+$('cats').onclick=e=>{const c=e.target.closest('button')?.dataset.c;if(!c)return;load();if(!bought(sel))return draw();
+ log[sel]='k'+CATS.map(x=>x[0]).filter(x=>has(sel,x)!==(x===c)).join('');save();draw()};
 const go=n=>{view=new Date(view.getFullYear(),view.getMonth()+n,1);draw()};
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
 const wake=()=>{if(document.hidden)return;const t=key(new Date());load();if(t!==today){today=t;sel=t;view=from(t);view.setDate(1)}draw()};
@@ -103,7 +134,7 @@ $('out').onclick=async()=>{
 $('in').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text());if(j.app!=='niets-gekocht'||!j.dagen)throw 0;
-  const ok=Object.entries(j.dagen).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&key(from(k))===k&&k<=today&&(v==='n'||v==='k'));
+  const ok=Object.entries(j.dagen).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&key(from(k))===k&&k<=today&&/^(n|kk?h?)$/.test(v));
   load();let n=0;for(const[k,v]of ok)if(!log[k]){log[k]=v;n++}
   save();draw();say(failed?'Opslaan lukt niet in deze browser.':days(n)+' teruggezet. Dagen die al ingevuld waren, zijn niet veranderd.')
  }catch{say('Dit is geen back-up van deze app.')}};
