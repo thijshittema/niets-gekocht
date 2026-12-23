@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Niets gekocht</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Niets gekocht"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffc2d6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#3b1029" media="(prefers-color-scheme: dark)">
+<style>
+@font-face{font-family:Gabarito;src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ffc2d6,#3b1029);--ink:light-dark(#43102e,#ffe3ec);--pot:light-dark(#ffadc8,#53193b);--card:light-dark(#fff4f7,#541c3d);--go:light-dark(#c81e4a,#ff7d9c);--goink:light-dark(#fff,#3b1029)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Gabarito,ui-rounded,system-ui,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:480px;margin:auto;padding:20px 16px 24px;display:flex;flex-direction:column;gap:18px}
+h1{font-size:38px;line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:6px 0 0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+nav button{width:44px;height:44px;border-radius:50%}
+nav button:disabled{opacity:.25;cursor:default}
+nav svg{width:22px;display:block;margin:auto}
+h2{font-size:21px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.grid span{text-align:center;font-size:14px}
+.day{position:relative;aspect-ratio:1;min-height:44px;width:100%;border-radius:50%;display:grid;place-items:center;font-size:16px;background:var(--pot)}
+.day:disabled{background:none;opacity:.55;cursor:default}
+.day svg{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px)}
+.day b{position:relative;font-weight:700}
+.n{background:none}.n b{color:#43102e}
+.k{background:none;border:2px solid var(--ink)}
+.now b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
+.sel{box-shadow:0 0 0 3px var(--ink)}
+.pop svg{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(0) rotate(-90deg)}}
+@media(prefers-reduced-motion:reduce){.pop svg{animation:none}}
+section{background:var(--card);border-radius:28px;padding:18px;margin-top:auto}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.act button{min-height:60px;border-radius:20px;border:2px solid var(--ink);font-weight:700;padding:8px}
+.act button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#n{background:var(--go);border-color:var(--go);color:var(--goink)}
+#n[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+#msg,#bmsg{margin:12px 0 0;font-size:15px}
+#hint{margin:0;border:2px solid var(--ink);border-radius:20px;padding:12px 16px;font-size:16px}
+[hidden]{display:none!important}
+details{text-align:center}summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-size:16px;text-decoration:underline;text-underline-offset:4px;list-style:none}
+summary::-webkit-details-marker{display:none}
+#backup .act{margin-top:4px}
+input[type=file]{display:none}
+</style></head><body><main>
+<header><h1 id="head">Niets gekocht</h1><p id="sub"></p></header>
+<p id="hint" hidden></p>
+<div><nav><button id="prev" aria-label="Vorige maand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="month" aria-live="polite"></h2><button id="next" aria-label="Volgende maand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></nav>
+<div class="grid" id="grid"></div></div>
+<section><h2 id="q"></h2><div class="act"><button id="n">Niets gekocht</button><button id="k">Wel iets gekocht</button></div><p id="msg" role="status"></p></section>
+<details id="backup"><summary>Back-up</summary><div class="act"><button id="out">Back-up bewaren</button><button id="in">Back-up terugzetten</button></div><input type="file" id="file" accept=".json,application/json" aria-label="Back-upbestand"><p id="bmsg" role="status">Je dagen staan alleen op deze telefoon. Bewaar af en toe een back-up.</p></details>
+</main><script>{
+const $=i=>document.getElementById(i),KEY='nobuy.v1';
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const from=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(k,n)=>{const d=from(k);d.setDate(d.getDate()+n);return key(d)};
+const fmt=(d,o)=>new Intl.DateTimeFormat('nl-NL',o).format(d);
+const days=n=>n+(n===1?' dag':' dagen');
+let log={},failed=false,pop='';
+const load=()=>{try{log=JSON.parse(localStorage.getItem(KEY))||{}}catch{failed=true}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(log));failed=false}catch{failed=true}};
+load();
+let today=key(new Date()),sel=today,view=from(today);view.setDate(1);
+const tint=['#ff5c39','#ffd23f','#ffffff','#ff8a3d','#c79bff'];
+const flower=k=>{const n=+k.slice(8)+(+k.slice(5,7)),c=tint[n%5];let p='';for(let i=0;i<6;i++)p+=`<ellipse cx="50" cy="24" rx="17" ry="22" transform="rotate(${i*60+n*13} 50 50)"/>`;
+return`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${c}">${p}</g><circle cx="50" cy="50" r="23" fill="${c==='#ffd23f'?'#ffffff':'#ffe27a'}"/></svg>`};
+const streak=()=>{let k=log[today]?today:add(today,-1),n=0;while(log[k]==='n'){n++;k=add(k,-1)}return n};
+const best=()=>{let b=0,r=0,p='';for(const k of Object.keys(log).filter(k=>log[k]==='n').sort()){r=p&&add(p,1)===k?r+1:1;b=Math.max(b,r);p=k}return b};
+const draw=()=>{
+ const y=view.getFullYear(),m=view.getMonth(),len=new Date(y,m+1,0).getDate(),off=(view.getDay()+6)%7;
+ let h=['ma','di','wo','do','vr','za','zo'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(off),count=0;
+ for(let i=1;i<=len;i++){const k=key(new Date(y,m,i)),s=log[k]==='n'?'n':log[k]==='k'?'k':'';if(s==='n')count++;
+  h+=`<button class="day ${s}${k===today?' now':''}${k===sel?' sel':''}${k===pop?' pop':''}" data-k="${k}" ${k>today?'disabled':''} aria-label="${fmt(from(k),{day:'numeric',month:'long'})}${s==='n'?', niets gekocht':s==='k'?', wel iets gekocht':''}" aria-pressed="${k===sel}">${s==='n'?flower(k):''}<b>${i}</b></button>`}
+ $('grid').innerHTML=h;pop='';
+ $('month').textContent=fmt(view,{month:'long',year:'numeric'});
+ $('next').disabled=key(new Date(y,m+1,1))>today;
+ const n=streak(),b=best();
+ $('head').textContent=n?days(n)+' niets gekocht':b?'Klaar voor een nieuwe reeks':'Laat je maand bloeien';
+ $('sub').textContent=b?`${days(count)} in ${fmt(view,{month:'long'})}, langste reeks ${days(b)}`:'Elke dag dat je niets koopt wordt een bloem.';
+ $('q').textContent=sel===today?'Heb je vandaag iets gekocht?':'Iets gekocht op '+fmt(from(sel),{weekday:'long',day:'numeric',month:'long'})+'?';
+ for(const s of['n','k'])$(s).setAttribute('aria-pressed',log[sel]===s);
+ $('msg').textContent=failed?'Opslaan lukt niet in deze browser.':log[sel]?'Tik nog een keer op je keuze om hem te wissen.':'Tik op een eerdere dag om die ook in te vullen.';
+};
+$('grid').onclick=e=>{const b=e.target.closest('.day');if(!b||b.disabled)return;sel=b.dataset.k;draw();document.querySelector('.sel')?.focus({preventScroll:true})};
+for(const s of['n','k'])$(s).onclick=()=>{load();if(log[sel]===s)delete log[sel];else{log[sel]=s;if(s==='n')pop=sel}save();if(sel.slice(0,7)!==key(view).slice(0,7)){view=from(sel);view.setDate(1)}draw()};
+const go=n=>{view=new Date(view.getFullYear(),view.getMonth()+n,1);draw()};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+const wake=()=>{if(document.hidden)return;const t=key(new Date());load();if(t!==today){today=t;sel=t;view=from(t);view.setDate(1)}draw()};
+document.addEventListener('visibilitychange',wake);addEventListener('storage',wake);setInterval(()=>{if(key(new Date())!==today)wake()},30000);
+draw();
+const say=t=>$('bmsg').textContent=t;
+$('out').onclick=async()=>{
+ load();const name='niets-gekocht-'+today+'.json',f=new File([JSON.stringify({app:'niets-gekocht',versie:1,dagen:log})],name,{type:'application/json'});
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});say('Back-up gedeeld.');return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9999);say('Back-up gedownload.')};
+$('in').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text());if(j.app!=='niets-gekocht'||!j.dagen)throw 0;
+  const ok=Object.entries(j.dagen).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&key(from(k))===k&&k<=today&&(v==='n'||v==='k'));
+  load();let n=0;for(const[k,v]of ok)if(!log[k]){log[k]=v;n++}
+  save();draw();say(failed?'Opslaan lukt niet in deze browser.':days(n)+' teruggezet. Dagen die al ingevuld waren, zijn niet veranderd.')
+ }catch{say('Dit is geen back-up van deze app.')}};
+if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){
+ const ios=/iPhone|iPad/.test(navigator.userAgent),droid=/Android/.test(navigator.userAgent);
+ if(ios||droid){$('hint').hidden=false;$('hint').textContent='Zet de app eerst op je beginscherm en vul hem daar in. '+(ios?'Tik in Safari op Deel en dan op Zet op beginscherm.':'Tik in Chrome op het menu en dan op Toevoegen aan startscherm.')}}
+navigator.storage?.persist?.().catch(()=>{});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}</script></body></html>
