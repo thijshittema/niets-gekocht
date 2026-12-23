@@ -36,7 +36,8 @@ h2{font-size:21px;margin:0}
 .tag b{transform:translateY(-6px)}
 .day em{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px}
 .day em svg{position:static;width:14px;height:14px}
-.ico{fill:currentColor}
+.ico{fill:currentColor;fill-rule:evenodd}
+.day em svg:first-child:nth-last-child(3),.day em svg:first-child:nth-last-child(3)~svg{width:10px;height:10px;margin:0 -.5px 2px}
 .now b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
 .sel{box-shadow:0 0 0 3px var(--ink)}
 .pop svg{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
@@ -52,6 +53,7 @@ section{background:var(--card);border-radius:28px;padding:18px;margin-top:auto}
 #cats{border:0;margin:14px 0 0;padding:0}#cats legend{padding:0 0 8px}
 #cats div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #cats button{min-height:52px;border-radius:16px;border:2px solid var(--ink);padding:6px 10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;line-height:1.15}
+#cats button:last-child{grid-column:1/-1}
 #cats button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 #cats svg,#over svg{width:24px;height:24px;flex:none}
 #over h2{margin-bottom:4px}
@@ -72,7 +74,7 @@ input[type=file]{display:none}
 <div id="hint" hidden><p></p><button id="gone">Niet meer tonen</button></div>
 <div><nav><button id="prev" aria-label="Vorige maand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="month" aria-live="polite"></h2><button id="next" aria-label="Volgende maand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></nav>
 <div class="grid" id="grid"></div></div>
-<section><h2 id="q"></h2><p id="rule">Het gaat om kleding en accessoires voor in huis.</p><div class="act"><button id="n">Niets gekocht</button><button id="k">Wel iets gekocht</button></div><fieldset id="cats" hidden><legend>Wat heb je gekocht?</legend><div></div></fieldset><p id="msg" role="status"></p></section>
+<section><h2 id="q"></h2><p id="rule">Het gaat om kleding, hobby en accessoires voor in huis.</p><div class="act"><button id="n">Niets gekocht</button><button id="k">Wel iets gekocht</button></div><fieldset id="cats" hidden><legend>Wat heb je gekocht?</legend><div></div></fieldset><p id="msg" role="status"></p></section>
 <div id="over"></div>
 <details id="backup"><summary>Back-up</summary><div class="act"><button id="out">Back-up bewaren</button><button id="in">Back-up terugzetten</button></div><input type="file" id="file" accept=".json,application/json" aria-label="Back-upbestand"><p id="bmsg" role="status">Je dagen staan alleen op deze telefoon. Bewaar af en toe een back-up.</p></details>
 </main><script>{
@@ -81,8 +83,8 @@ const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const from=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const add=(k,n)=>{const d=from(k);d.setDate(d.getDate()+n);return key(d)};
 const fmt=(d,o)=>new Intl.DateTimeFormat('nl-NL',o).format(d);
-// Een dag is 'n' (niets), 'k' (wel iets) of 'k' met categorieën erachter: 'kk', 'kh' of 'kkh'.
-const CATS=[['k','Kleding','M8 3 2 6.5 4 11l3-1v11h10V10l3 1 2-4.5L16 3c-.6 1.8-2 3-4 3S8.6 4.8 8 3z'],['h','Accessoires voor in huis','M7 3h10l4 11h-8v5h4v2H7v-2h4v-5H3z']];
+// Een dag is 'n' (niets), 'k' (wel iets) of 'k' met categorieën erachter: k kleding, b hobby, h huis; bijvoorbeeld 'kk' of 'kbh'.
+const CATS=[['k','Kleding','M8 3 2 6.5 4 11l3-1v11h10V10l3 1 2-4.5L16 3c-.6 1.8-2 3-4 3S8.6 4.8 8 3z'],['b','Hobby','M12 3a9 9 0 1 0 0 18c1.5 0 2.1-1 1.6-2.2-.5-1.3.3-2.3 1.8-2.3H17a4 4 0 0 0 4-4C21 7 17 3 12 3zM5.5 11.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 1 1-3 0zM8.5 7.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 1 1-3 0zM13.5 7.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 1 1-3 0z'],['h','Accessoires voor in huis','M7 3h10l4 11h-8v5h4v2H7v-2h4v-5H3z']];
 const ico=p=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 const bought=k=>log[k]?.[0]==='k',has=(k,c)=>bought(k)&&log[k].slice(1).includes(c);
 const days=n=>n+(n===1?' dag':' dagen');
@@ -100,7 +102,7 @@ const draw=()=>{
  const y=view.getFullYear(),m=view.getMonth(),len=new Date(y,m+1,0).getDate(),off=(view.getDay()+6)%7;
  let h=['ma','di','wo','do','vr','za','zo'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(off);
  for(let i=1;i<=len;i++){const k=key(new Date(y,m,i)),s=log[k]==='n'?'n':bought(k)?'k':'',t=CATS.filter(c=>has(k,c[0]));
-  h+=`<button class="day ${s}${t.length?' tag':''}${k===today?' now':''}${k===sel?' sel':''}${k===pop?' pop':''}" data-k="${k}" ${k>today?'disabled':''} aria-label="${fmt(from(k),{day:'numeric',month:'long'})}${s==='n'?', niets gekocht':s==='k'?', gekocht: '+(t.map(c=>c[1].toLowerCase()).join(' en ')||'iets'):''}" aria-pressed="${k===sel}">${s==='n'?flower(k):''}<b>${i}</b>${t.length?`<em>${t.map(c=>ico(c[2])).join('')}</em>`:''}</button>`}
+  h+=`<button class="day ${s}${t.length?' tag':''}${k===today?' now':''}${k===sel?' sel':''}${k===pop?' pop':''}" data-k="${k}" ${k>today?'disabled':''} aria-label="${fmt(from(k),{day:'numeric',month:'long'})}${s==='n'?', niets gekocht':s==='k'?', gekocht: '+(t.map(c=>c[1].toLowerCase()).join(', ')||'iets'):''}" aria-pressed="${k===sel}">${s==='n'?flower(k):''}<b>${i}</b>${t.length?`<em>${t.map(c=>ico(c[2])).join('')}</em>`:''}</button>`}
  $('grid').innerHTML=h;pop='';
  $('month').textContent=fmt(view,{month:'long',year:'numeric'});
  $('next').disabled=key(new Date(y,m+1,1))>today;
@@ -135,7 +137,7 @@ $('out').onclick=async()=>{
 $('in').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text());if(j.app!=='niets-gekocht'||!j.dagen)throw 0;
-  const ok=Object.entries(j.dagen).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&key(from(k))===k&&k<=today&&/^(n|kk?h?)$/.test(v));
+  const ok=Object.entries(j.dagen).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&key(from(k))===k&&k<=today&&/^(n|k[kbh]{0,3})$/.test(v));
   load();let n=0;for(const[k,v]of ok)if(!log[k]){log[k]=v;n++}
   save();draw();say(failed?'Opslaan lukt niet in deze browser.':days(n)+' teruggezet. Dagen die al ingevuld waren, zijn niet veranderd.')
  }catch{say('Dit is geen back-up van deze app.')}};
